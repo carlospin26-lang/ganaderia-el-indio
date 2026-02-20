@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- ═══ PWA ═══ -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3b1f0a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="El Indio">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="Ganadería El Indio">
+<title>Ganadería El Indio</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --tierra:#3b1f0a; --tierra2:#6b3a1f; --tierra3:#9c5a2d;
+  --dorado:#c8963e; --dorado2:#e8b95a; --dorado3:#f5d78a;
+  --crema:#fdf6ec; --crema2:#f0e6d3; --crema3:#e8dcc8;
+  --verde:#1a5c3a; --verde2:#2d8653; --verde3:#52b788;
+  --rojo:#8b1a1a; --rojo2:#c62828; --rosa:#c2185b;
+  --azul:#1a3a5c; --azul2:#1b6ca8;
+  --gris:#7a7a7a; --gris2:#b0b0b0;
+  --shadow: 0 4px 20px rgba(59,31,10,0.10);
+  --shadow-deep: 0 8px 32px rgba(59,31,10,0.18);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'DM Sans',sans-serif;background:var(--crema);color:var(--tierra);min-height:100vh;}
+
+/* ── HEADER ── */
+.header{background:linear-gradient(160deg,var(--tierra) 0%,var(--tierra2) 60%,var(--tierra3) 100%);color:#fff;position:relative;overflow:hidden;}
+.header-decor{position:absolute;top:-80px;right:-80px;width:260px;height:260px;background:rgba(200,150,62,0.12);border-radius:50%;}
+.header-decor2{position:absolute;bottom:-50px;left:-50px;width:180px;height:180px;background:rgba(200,150,62,0.08);border-radius:50%;}
+.header-inner{position:relative;z-index:1;display:flex;align-items:center;gap:18px;padding:20px 22px 14px;}
+.logo-wrap{position:relative;flex-shrink:0;}
+#hierro-img{width:76px;height:76px;border-radius:50%;border:3px solid var(--dorado);object-fit:cover;display:block;background:#fff;}
+.logo-upload{position:absolute;bottom:0;right:0;background:var(--dorado);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;border:2px solid var(--tierra);}
+.header-text h1{font-family:'Playfair Display',serif;font-size:1.5rem;line-height:1.1;letter-spacing:.3px;}
+.header-text small{font-size:.7rem;color:var(--dorado3);letter-spacing:2px;text-transform:uppercase;font-weight:500;}
+
+/* ── TABS ── */
+.tabs{display:flex;background:rgba(0,0,0,0.25);border-top:1px solid rgba(255,255,255,.06);overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.tab{flex:1;min-width:72px;padding:11px 8px;text-align:center;color:rgba(255,255,255,.5);font-size:.67rem;font-weight:700;cursor:pointer;letter-spacing:.8px;text-transform:uppercase;border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab.active,.tab:hover{color:var(--dorado2);border-bottom-color:var(--dorado);background:rgba(200,150,62,.1);}
+
+/* ── DASHBOARD ── */
+.main{max-width:920px;margin:auto;padding:16px 12px 50px;}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;margin-bottom:18px;}
+.stat{background:#fff;border-radius:13px;padding:14px 12px;box-shadow:var(--shadow);border-bottom:4px solid var(--dorado);text-align:center;transition:transform .15s;}
+.stat:hover{transform:translateY(-2px);}
+.stat.g{border-bottom-color:var(--verde2);}
+.stat.r{border-bottom-color:var(--rojo2);}
+.stat.b{border-bottom-color:var(--azul2);}
+.stat.p{border-bottom-color:var(--rosa);}
+.stat h3{font-size:.6rem;color:var(--gris);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;}
+.stat p{font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--tierra);font-weight:700;line-height:1;}
+.stat small{font-size:.6rem;color:var(--gris2);}
+
+/* ── CARD ── */
+.card{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px;}
+.card-title{font-family:'Playfair Display',serif;font-size:1rem;color:var(--tierra);margin-bottom:14px;padding-bottom:10px;border-bottom:1.5px solid var(--crema2);display:flex;align-items:center;gap:7px;}
+
+/* ── FILTROS ── */
+.filtros-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center;}
+.search-wrap{position:relative;flex:1;min-width:180px;}
+.search-wrap input{width:100%;padding:11px 14px 11px 38px;border:1.5px solid var(--crema3);border-radius:10px;font-size:.88rem;background:#fff;font-family:'DM Sans',sans-serif;color:var(--tierra);}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--gris);font-size:.9rem;}
+.filtro-sel{padding:10px 12px;border:1.5px solid var(--crema3);border-radius:10px;font-size:.8rem;background:#fff;font-family:'DM Sans',sans-serif;color:var(--tierra);cursor:pointer;}
+.btn-order{padding:10px 13px;border:1.5px solid var(--crema3);border-radius:10px;font-size:.75rem;background:#fff;cursor:pointer;font-weight:700;color:var(--tierra2);transition:all .2s;}
+.btn-order.active{background:var(--tierra);color:#fff;border-color:var(--tierra);}
+
+/* ── FORM ── */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:11px;}
+.group{display:flex;flex-direction:column;gap:5px;}
+.group label{font-size:.7rem;font-weight:700;color:var(--tierra2);letter-spacing:.4px;text-transform:uppercase;}
+.group input,.group select,.group textarea{padding:10px 12px;border:1.5px solid var(--crema3);border-radius:9px;font-size:.88rem;font-family:'DM Sans',sans-serif;background:var(--crema);color:var(--tierra);transition:border .15s;}
+.group input:focus,.group select:focus{outline:none;border-color:var(--dorado);background:#fff;}
+.foto-preview{width:100%;height:90px;border-radius:9px;object-fit:cover;border:1.5px solid var(--crema3);background:var(--crema2);display:flex;align-items:center;justify-content:center;font-size:1.8rem;cursor:pointer;overflow:hidden;}
+.foto-preview img{width:100%;height:100%;object-fit:cover;}
+.btn-primary{background:linear-gradient(135deg,var(--tierra),var(--tierra2));color:#fff;width:100%;padding:13px;border:none;border-radius:10px;font-weight:700;font-size:.92rem;cursor:pointer;margin-top:12px;letter-spacing:.3px;transition:opacity .2s;}
+.btn-primary:hover{opacity:.87;}
+.btn-cancel-edit{display:none;width:100%;margin-top:5px;border:none;background:none;color:var(--gris);cursor:pointer;font-size:.8rem;padding:5px;}
+
+/* ── ANIMAL CARD ── */
+.animal-card{background:#fff;border-radius:14px;box-shadow:var(--shadow);margin-bottom:11px;overflow:hidden;border-left:6px solid var(--dorado);transition:transform .15s,box-shadow .15s;animation:fadeUp .25s ease;}
+.animal-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-deep);}
+.animal-card.hembra{border-left-color:var(--rosa);}
+.animal-card.macho{border-left-color:var(--azul2);}
+.animal-card.vendido{border-left-color:var(--gris2);opacity:.75;}
+.animal-card.muerto{border-left-color:#333;opacity:.6;}
+.ac-top{padding:13px 14px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.ac-left{display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0;}
+.ac-foto{width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0;background:var(--crema2);border:1.5px solid var(--crema3);display:flex;align-items:center;justify-content:center;font-size:1.4rem;}
+.ac-foto img{width:52px;height:52px;border-radius:10px;object-fit:cover;}
+.ac-info{flex:1;min-width:0;}
+.ac-id{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:900;color:var(--tierra);line-height:1;}
+.ac-name{font-size:.8rem;font-weight:600;color:var(--tierra2);margin-top:1px;}
+.tags-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+.tag{background:var(--crema2);color:var(--tierra2);padding:3px 8px;border-radius:6px;font-size:.68rem;font-weight:600;}
+.tag.g{background:#e8f5e9;color:var(--verde);}
+.tag.r{background:#fce4ec;color:var(--rojo2);}
+.tag.b{background:#e3f2fd;color:var(--azul);}
+.tag.o{background:#fff3e0;color:#e65100;}
+.tag.gr{background:#f5f5f5;color:#555;}
+.ac-fecha{font-size:.63rem;color:var(--gris2);margin-top:5px;font-style:italic;}
+.estado-badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.62rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-left:5px;}
+.estado-activo{background:#e8f5e9;color:var(--verde);}
+.estado-vendido{background:#f5f5f5;color:#555;}
+.estado-muerto{background:#fce4ec;color:var(--rojo2);}
+.ac-actions{display:flex;flex-direction:column;gap:4px;flex-shrink:0;}
+.btn-a{border:none;padding:6px 10px;border-radius:7px;font-size:.67rem;font-weight:700;cursor:pointer;color:#fff;white-space:nowrap;transition:opacity .15s;}
+.btn-a:hover{opacity:.85;}
+.btn-ws{background:var(--verde2);}
+.btn-edit{background:var(--azul2);}
+.btn-hist{background:var(--dorado);}
+.btn-graf{background:var(--tierra2);}
+.btn-vac{background:#f59e0b;}
+.btn-del-a{border:none;background:none;color:var(--gris2);font-size:.6rem;cursor:pointer;padding:2px;text-align:right;}
+/* Botones en fila inferior */
+.ac-bottom-actions{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 12px;border-top:1px solid var(--crema2);background:var(--crema);}
+.btn-b{border:none;padding:7px 13px;border-radius:8px;font-size:.72rem;font-weight:700;cursor:pointer;color:#fff;transition:opacity .15s;flex:1;min-width:80px;text-align:center;}
+.btn-b:hover{opacity:.85;}
+
+/* PARTO */
+.parto-alert{background:linear-gradient(90deg,#fff3e0,#ffe0b2);border:1.5px solid #ffb74d;border-radius:8px;padding:7px 11px;font-size:.73rem;color:#bf360c;font-weight:600;margin-top:6px;display:flex;align-items:center;gap:5px;}
+
+/* ── EXPAND SECTIONS ── */
+.expand-section{display:none;border-top:1px solid var(--crema2);padding:13px 14px;}
+.expand-section.hist-bg{background:var(--crema);}
+.expand-section.vac-bg{background:#fffde7;}
+.exp-title{font-size:.7rem;font-weight:700;color:var(--tierra2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:9px;}
+.hist-entries{display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto;}
+.hist-entry{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:7px;padding:7px 10px;font-size:.75rem;}
+.hist-entry .hfecha{color:var(--gris);}
+.hist-entry .hpeso{font-weight:700;}
+.hist-entry .hdelta{font-size:.68rem;font-weight:700;}
+.hist-entry .hdelta.pos{color:var(--verde2);}
+.hist-entry .hdelta.neg{color:var(--rojo2);}
+.vac-form{display:flex;gap:7px;margin-bottom:9px;flex-wrap:wrap;}
+.vac-form input,.vac-form select{flex:1;min-width:110px;padding:8px 10px;border:1.5px solid #e0d9b0;border-radius:7px;font-size:.78rem;font-family:'DM Sans',sans-serif;background:#fff;}
+.btn-add-vac{background:var(--dorado);color:#fff;border:none;padding:8px 13px;border-radius:7px;font-size:.75rem;font-weight:700;cursor:pointer;}
+.vac-list{display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;}
+.vac-entry{background:#fff;border-radius:7px;padding:6px 10px;font-size:.74rem;display:flex;justify-content:space-between;align-items:center;gap:7px;}
+.vac-type{font-weight:700;color:var(--tierra);}
+.vac-dosis{color:var(--azul2);font-weight:600;font-size:.68rem;}
+.vac-fecha{color:var(--gris);font-size:.68rem;}
+.btn-del-vac{border:none;background:none;color:var(--gris2);cursor:pointer;font-size:.7rem;}
+
+/* ── CHARTS ── */
+.chart-card{background:#fff;border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px;}
+.chart-card canvas{max-height:280px;}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:580px;max-height:88vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.3);}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.modal-head h3{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--tierra);}
+.btn-close{background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--gris);}
+
+/* ── EXPORT BAR ── */
+.export-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+.btn-export{padding:9px 16px;border-radius:9px;border:none;font-weight:700;font-size:.75rem;cursor:pointer;transition:opacity .2s;display:flex;align-items:center;gap:5px;}
+.btn-export:hover{opacity:.85;}
+.btn-pdf{background:#c62828;color:#fff;}
+.btn-excel{background:#1a5c3a;color:#fff;}
+.btn-backup{background:var(--azul2);color:#fff;}
+.btn-restore{background:var(--tierra2);color:#fff;}
+
+/* ── SECTION VIS ── */
+.section{display:none;}
+.section.active{display:block;}
+
+/* ── PARTOS TAB ── */
+.parto-card{background:#fff;border-radius:13px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px;border-left:6px solid #ffb74d;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.parto-card.urgente{border-left-color:var(--rojo2);}
+.pc-dias{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;color:var(--tierra);}
+.pc-label{font-size:.65rem;color:var(--gris);text-transform:uppercase;font-weight:700;}
+.pc-badge{padding:4px 10px;border-radius:12px;font-size:.68rem;font-weight:700;background:#fff3e0;color:#bf360c;}
+.pc-badge.urgente{background:#fce4ec;color:var(--rojo2);}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:44px 20px;color:var(--gris);}
+.empty span{font-size:2.8rem;display:block;margin-bottom:8px;}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<div class="header">
+  <div class="header-decor"></div>
+  <div class="header-decor2"></div>
+  <div class="header-inner">
+    <div class="logo-wrap">
+      <img id="hierro-img" src="https://placehold.co/76x76/3b1f0a/e8b95a?text=EI" alt="Logo">
+      <label class="logo-upload" title="Cambiar imagen">📷<input type="file" style="display:none" accept="image/*" onchange="subirImagen(this)"></label>
+    </div>
+    <div class="header-text">
+      <h1>Ganadería El Indio</h1>
+      <small>Sistema de Control Ganadero</small>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('animales')">🐄 Animales</div>
+    <div class="tab" onclick="switchTab('registro')">📝 Registro</div>
+    <div class="tab" onclick="switchTab('partos')">🤰 Partos</div>
+    <div class="tab" onclick="switchTab('vacunas')">💉 Vacunas</div>
+    <div class="tab" onclick="switchTab('graficas')">📊 Gráficas</div>
+    <div class="tab" onclick="switchTab('exportar')">📤 Exportar</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div class="dash">
+    <div class="stat"><h3>Total</h3><p id="d-total">0</p></div>
+    <div class="stat g"><h3>Peso Prom.</h3><p id="d-peso">—</p><small>kg actual</small></div>
+    <div class="stat b"><h3>Nacer Prom.</h3><p id="d-pnac">—</p><small>kg</small></div>
+    <div class="stat r"><h3>Próx. Partos</h3><p id="d-partos">0</p></div>
+    <div class="stat"><h3>Machos</h3><p id="d-machos">0</p></div>
+    <div class="stat p"><h3>Hembras</h3><p id="d-hembras">0</p></div>
+    <div class="stat g"><h3>Activos</h3><p id="d-activos">0</p></div>
+  </div>
+
+  <!-- ═══ ANIMALES ═══ -->
+  <div id="sec-animales" class="section active">
+    <div class="filtros-bar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="buscador" placeholder="Buscar por #, nombre, padre…" oninput="render()">
+      </div>
+      <select class="filtro-sel" id="filtro-sexo" onchange="render()">
+        <option value="">Todos</option>
+        <option value="Macho">Machos</option>
+        <option value="Hembra">Hembras</option>
+      </select>
+      <select class="filtro-sel" id="filtro-estado" onchange="render()">
+        <option value="">Todos</option>
+        <option value="Activo">Activos</option>
+        <option value="Vendido">Vendidos</option>
+        <option value="Muerto">Muertos</option>
+      </select>
+      <select class="filtro-sel" id="filtro-orden" onchange="render()">
+        <option value="num">Ordenar: Número</option>
+        <option value="peso_desc">Peso ↓</option>
+        <option value="peso_asc">Peso ↑</option>
+        <option value="ganancia">Ganancia ↓</option>
+        <option value="parto">Próx. Parto</option>
+      </select>
+    </div>
+    <div id="lista"></div>
+  </div>
+
+  <!-- ═══ REGISTRO ═══ -->
+  <div id="sec-registro" class="section">
+    <div class="card">
+      <div class="card-title">📝 <span id="form-title">Registrar Animal</span></div>
+      <form id="ganadoForm">
+        <div class="form-grid">
+          <div class="group"><label>Número</label><input type="number" id="id_num" placeholder="001" required></div>
+          <div class="group"><label>Nombre</label><input type="text" id="nombre" placeholder="Ej: Estrella"></div>
+          <div class="group">
+            <label>Sexo</label>
+            <select id="sexo" onchange="checkHembra()">
+              <option value="Macho">Macho</option>
+              <option value="Hembra">Hembra</option>
+            </select>
+          </div>
+          <div class="group">
+            <label>Estado</label>
+            <select id="estado">
+              <option value="Activo">Activo</option>
+              <option value="Vendido">Vendido</option>
+              <option value="Muerto">Muerto</option>
+            </select>
+          </div>
+          <div class="group"><label>Fecha Nacimiento</label><input type="date" id="f_nac" required></div>
+          <div class="group"><label>Peso al Nacer (kg)</label><input type="number" step="0.1" id="peso_nac" placeholder="0.0" required></div>
+          <div class="group"><label>Peso Actual (kg)</label><input type="number" step="0.1" id="peso_act" placeholder="0.0" required></div>
+          <div class="group"><label>Padre</label><input type="text" id="padre" placeholder="Nombre o código"></div>
+          <div id="box-monta" class="group" style="display:none;"><label>Fecha de Monta</label><input type="date" id="f_monta"></div>
+          <div class="group" style="grid-column:1/-1;">
+            <label>Foto del Animal</label>
+            <label class="foto-preview" id="foto-label">
+              <span id="foto-icon">📷 Toca para subir foto</span>
+              <img id="foto-preview-img" style="display:none;">
+              <input type="file" id="foto-input" accept="image/*" style="display:none" onchange="previewFoto(this)">
+            </label>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary" id="btn-submit">💾 GUARDAR ANIMAL</button>
+        <button type="button" class="btn-cancel-edit" id="btn-cancel" onclick="limpiarForm()">✕ Cancelar edición</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══ PARTOS ═══ -->
+  <div id="sec-partos" class="section">
+    <div class="card">
+      <div class="card-title">🤰 Animales con Parto Próximo</div>
+      <div id="lista-partos"></div>
+    </div>
+  </div>
+
+  <!-- ═══ VACUNAS ═══ -->
+  <div id="sec-vacunas" class="section">
+    <div class="card">
+      <div class="card-title">💉 Historial Global de Vacunaciones</div>
+      <p style="font-size:.8rem;color:var(--gris);margin-bottom:14px;">Gestiona vacunas desde la tarjeta de cada animal en la pestaña <b>Animales</b> → botón 💉.</p>
+      <div id="lista-vacunas-global"></div>
+    </div>
+  </div>
+
+  <!-- ═══ GRÁFICAS ═══ -->
+  <div id="sec-graficas" class="section">
+    <div class="chart-card"><div class="card-title">📊 Pesos Actuales por Animal</div><canvas id="chart-pesos"></canvas></div>
+    <div class="chart-card"><div class="card-title">🔵 Distribución por Sexo</div><canvas id="chart-sexo"></canvas></div>
+    <div class="chart-card"><div class="card-title">🌱 Ganancia de Peso por Animal</div><canvas id="chart-ganancia"></canvas></div>
+  </div>
+
+  <!-- ═══ EXPORTAR ═══ -->
+  <div id="sec-exportar" class="section">
+    <div class="card">
+      <div class="card-title">📤 Exportar y Respaldar Datos</div>
+      <div class="export-bar">
+        <button class="btn-export btn-pdf" onclick="exportarPDF()">🖨️ Exportar PDF</button>
+        <button class="btn-export btn-excel" onclick="exportarExcel()">📊 Exportar Excel</button>
+        <button class="btn-export btn-backup" onclick="exportarBackup()">💾 Guardar Backup (JSON)</button>
+        <label class="btn-export btn-restore" style="cursor:pointer;">
+          📂 Restaurar Backup
+          <input type="file" accept=".json" style="display:none" onchange="restaurarBackup(this)">
+        </label>
+      </div>
+      <div style="background:var(--crema);border-radius:10px;padding:14px;font-size:.8rem;color:var(--gris);line-height:1.7;">
+        <b style="color:var(--tierra);">📋 Guía rápida:</b><br>
+        • <b>PDF:</b> Genera un reporte imprimible con todos los datos del hato.<br>
+        • <b>Excel:</b> Tabla completa lista para abrir en Excel o Google Sheets.<br>
+        • <b>Backup JSON:</b> Exporta todos los datos (animales + vacunas) para no perderlos.<br>
+        • <b>Restaurar:</b> Carga un backup anterior para recuperar tus datos.
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ═══ MODAL GRÁFICA INDIVIDUAL ═══ -->
+<div class="modal-overlay" id="modal-chart" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modal-title">Historial de Pesajes</h3>
+      <button class="btn-close" onclick="document.getElementById('modal-chart').classList.remove('open')">✕</button>
+    </div>
+    <canvas id="chart-individual" style="max-height:260px;"></canvas>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════
+const KEY_A = 'ganaderia_indio_v3_animales';
+const KEY_V = 'ganaderia_indio_v3_vacunas';
+
+function getDB()      { return JSON.parse(localStorage.getItem(KEY_A))||[]; }
+function saveDB(db)   { localStorage.setItem(KEY_A, JSON.stringify(db)); }
+function getVDB()     { return JSON.parse(localStorage.getItem(KEY_V))||{}; }
+function saveVDB(v)   { localStorage.setItem(KEY_V, JSON.stringify(v)); }
+
+// Migrate from v2
+(function(){
+  const old = localStorage.getItem('ganaderia_indio_v2_animales');
+  if(old && !localStorage.getItem(KEY_A)){
+    try{
+      const arr=JSON.parse(old);
+      arr.forEach(a=>{if(!a.estado)a.estado='Activo';if(!a.foto)a.foto='';});
+      saveDB(arr);
+      const oldV=localStorage.getItem('ganaderia_indio_v2_vacunas');
+      if(oldV) localStorage.setItem(KEY_V, oldV);
+    }catch(e){}
+  }
+})();
+
+function hoy()     { return new Date().toISOString().split('T')[0]; }
+function hoyLeg()  { return new Date().toLocaleDateString('es-ES'); }
+
+// ═══════════════════════════════════════════
+// LOGO
+// ═══════════════════════════════════════════
+function subirImagen(input){
+  if(input.files&&input.files[0]){
+    const r=new FileReader();
+    r.onload=e=>{document.getElementById('hierro-img').src=e.target.result;localStorage.setItem('finca_img',e.target.result);};
+    r.readAsDataURL(input.files[0]);
+  }
+}
+
+// ═══════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════
+let cPesos=null,cSexo=null,cGanancia=null,cIndividual=null;
+
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  const tabs=['animales','registro','partos','vacunas','graficas','exportar'];
+  document.querySelectorAll('.tab')[tabs.indexOf(tab)].classList.add('active');
+  document.getElementById('sec-'+tab).classList.add('active');
+  if(tab==='graficas')renderCharts();
+  if(tab==='vacunas')renderVacunasGlobal();
+  if(tab==='partos')renderPartos();
+}
+
+// ═══════════════════════════════════════════
+// FORM
+// ═══════════════════════════════════════════
+function checkHembra(){
+  document.getElementById('box-monta').style.display=document.getElementById('sexo').value==='Hembra'?'block':'none';
+}
+
+function previewFoto(input){
+  if(input.files&&input.files[0]){
+    const r=new FileReader();
+    r.onload=e=>{
+      document.getElementById('foto-preview-img').src=e.target.result;
+      document.getElementById('foto-preview-img').style.display='block';
+      document.getElementById('foto-icon').style.display='none';
+    };
+    r.readAsDataURL(input.files[0]);
+  }
+}
+
+function limpiarForm(){
+  document.getElementById('ganadoForm').reset();
+  document.getElementById('form-title').innerText='Registrar Animal';
+  document.getElementById('btn-submit').innerText='💾 GUARDAR ANIMAL';
+  document.getElementById('btn-cancel').style.display='none';
+  document.getElementById('id_num').disabled=false;
+  document.getElementById('foto-preview-img').style.display='none';
+  document.getElementById('foto-icon').style.display='';
+  checkHembra();
+}
+
+function cargarEdicion(id){
+  const a=getDB().find(x=>x.id==id);
+  if(!a)return;
+  document.getElementById('id_num').value=a.id;
+  document.getElementById('id_num').disabled=true;
+  document.getElementById('nombre').value=a.nombre||'';
+  document.getElementById('sexo').value=a.sexo;
+  document.getElementById('estado').value=a.estado||'Activo';
+  document.getElementById('f_nac').value=a.nac;
+  document.getElementById('peso_nac').value=a.pesoNac;
+  document.getElementById('peso_act').value=a.pesoAct;
+  document.getElementById('padre').value=a.padre!=='S/D'?a.padre:'';
+  document.getElementById('f_monta').value=a.monta||'';
+  if(a.foto){
+    document.getElementById('foto-preview-img').src=a.foto;
+    document.getElementById('foto-preview-img').style.display='block';
+    document.getElementById('foto-icon').style.display='none';
+  }
+  document.getElementById('form-title').innerText='Editando #'+id+(a.nombre?' – '+a.nombre:'');
+  document.getElementById('btn-submit').innerText='💾 ACTUALIZAR DATOS';
+  document.getElementById('btn-cancel').style.display='block';
+  checkHembra();
+  switchTab('registro');
+  window.scrollTo(0,0);
+}
+
+document.getElementById('ganadoForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const id=document.getElementById('id_num').value.toString();
+  const pesoAct=parseFloat(document.getElementById('peso_act').value);
+  let db=getDB();
+  const idx=db.findIndex(a=>a.id==id);
+  let historial=[];
+  if(idx>-1){
+    historial=db[idx].historial||[];
+    if(pesoAct!==db[idx].pesoAct) historial.push({fecha:hoyLeg(),peso:pesoAct});
+  } else {
+    historial=[{fecha:hoyLeg(),peso:pesoAct}];
+  }
+  const fotoEl=document.getElementById('foto-preview-img');
+  const foto=fotoEl.style.display!=='none'?fotoEl.src:'';
+  const animal={
+    id,
+    nombre:document.getElementById('nombre').value.trim(),
+    sexo:document.getElementById('sexo').value,
+    estado:document.getElementById('estado').value,
+    pesoNac:parseFloat(document.getElementById('peso_nac').value),
+    pesoAct,
+    nac:document.getElementById('f_nac').value,
+    padre:document.getElementById('padre').value.trim()||'S/D',
+    monta:document.getElementById('f_monta').value||null,
+    ultimaFechaPeso:hoyLeg(),
+    historial,
+    foto
+  };
+  if(idx>-1)db[idx]=animal; else db.push(animal);
+  saveDB(db);
+  limpiarForm();
+  render();
+  switchTab('animales');
+});
+
+// ═══════════════════════════════════════════
+// UTILIDADES
+// ═══════════════════════════════════════════
+function calcEdad(nac){
+  if(!nac)return '';
+  const hoyD=new Date(), nacD=new Date(nac+'T00:00:00');
+  const dias=Math.floor((hoyD-nacD)/86400000);
+  if(dias<30)return dias+'d';
+  if(dias<365)return Math.floor(dias/30)+'m';
+  const a=Math.floor(dias/365), m=Math.floor((dias%365)/30);
+  return a+'a'+(m?''+m+'m':'');
+}
+
+function getParto(f){
+  const d=new Date(f+'T00:00:00');
+  d.setDate(d.getDate()+283);
+  return d.toLocaleDateString('es-ES');
+}
+function diasParaParto(f){
+  const d=new Date(f+'T00:00:00');
+  d.setDate(d.getDate()+283);
+  const h=new Date();h.setHours(0,0,0,0);
+  return Math.round((d-h)/86400000);
+}
+
+function enviarWS(a){
+  const g=(a.pesoAct-a.pesoNac).toFixed(1);
+  const p=a.monta?`%0A*Parto estimado:* ${getParto(a.monta)}`:'';
+  const msg=`*🐄 GANADERÍA EL INDIO*%0A*#${a.id}*${a.nombre?' – '+a.nombre:''}%0A*Sexo:* ${a.sexo}%0A*Edad:* ${calcEdad(a.nac)}%0A*Peso nacer:* ${a.pesoNac}kg%0A*Peso actual:* ${a.pesoAct}kg%0A*Ganancia:* +${g}kg%0A*Pesaje:* ${a.ultimaFechaPeso}${p}`;
+  window.open(`https://wa.me/?text=${msg}`,'_blank');
+}
+
+// ═══════════════════════════════════════════
+// VACUNAS
+// ═══════════════════════════════════════════
+function toggleSection(id){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.style.display=el.style.display==='block'?'none':'block';
+}
+
+function addVacuna(id){
+  const tipo=document.getElementById('vt-'+id).value.trim();
+  const dosis=document.getElementById('vd-'+id).value.trim();
+  const fecha=document.getElementById('vf-'+id).value;
+  if(!tipo){alert('Ingrese el tipo de vacuna');return;}
+  const vdb=getVDB();
+  if(!vdb[id])vdb[id]=[];
+  vdb[id].push({tipo,dosis,fecha:fecha||hoy(),id:Date.now()});
+  saveVDB(vdb);
+  renderVacList(id);
+  document.getElementById('vt-'+id).value='';
+  document.getElementById('vd-'+id).value='';
+  document.getElementById('vf-'+id).value='';
+}
+
+function delVacuna(aid,vid){
+  const vdb=getVDB();
+  if(!vdb[aid])return;
+  vdb[aid]=vdb[aid].filter(v=>v.id!=vid);
+  saveVDB(vdb);
+  renderVacList(aid);
+}
+
+function renderVacList(id){
+  const c=document.getElementById('vl-'+id);
+  if(!c)return;
+  const list=(getVDB()[id])||[];
+  if(!list.length){c.innerHTML='<p style="font-size:.73rem;color:var(--gris);text-align:center;padding:6px;">Sin registros</p>';return;}
+  c.innerHTML=list.map(v=>`<div class="vac-entry">
+    <span class="vac-type">${v.tipo}</span>
+    <span class="vac-dosis">${v.dosis||'—'}</span>
+    <span class="vac-fecha">${v.fecha}</span>
+    <button class="btn-del-vac" onclick="delVacuna('${id}',${v.id})">🗑</button>
+  </div>`).join('');
+}
+
+function renderVacunasGlobal(){
+  const db=getDB(),vdb=getVDB();
+  const c=document.getElementById('lista-vacunas-global');
+  let html='',any=false;
+  db.forEach(a=>{
+    const list=vdb[a.id]||[];
+    if(!list.length)return;
+    any=true;
+    html+=`<div style="margin-bottom:15px;"><div style="font-weight:700;font-size:.83rem;color:var(--tierra);margin-bottom:7px;">#${a.id}${a.nombre?' – '+a.nombre:''} <span style="color:var(--gris);font-weight:400;">(${a.sexo})</span></div>`;
+    html+=list.map(v=>`<div class="vac-entry"><span class="vac-type">${v.tipo}</span><span class="vac-dosis">${v.dosis||'—'}</span><span class="vac-fecha">${v.fecha}</span></div>`).join('');
+    html+='</div>';
+  });
+  if(!any)html='<div class="empty"><span>💉</span>Sin vacunaciones registradas</div>';
+  c.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════
+// PARTOS
+// ═══════════════════════════════════════════
+function renderPartos(){
+  const db=getDB();
+  const conMonta=db.filter(a=>a.monta&&a.estado==='Activo');
+  conMonta.sort((a,b)=>diasParaParto(a.monta)-diasParaParto(b.monta));
+  const c=document.getElementById('lista-partos');
+  if(!conMonta.length){c.innerHTML='<div class="empty"><span>🤰</span>Sin partos registrados</div>';return;}
+  c.innerHTML=conMonta.map(a=>{
+    const dias=diasParaParto(a.monta);
+    const urgente=dias>=0&&dias<=14;
+    const pasado=dias<0;
+    return `<div class="parto-card${urgente?' urgente':''}">
+      <div>
+        <div style="font-weight:700;font-size:.95rem;">#${a.id}${a.nombre?' – '+a.nombre:''}</div>
+        <div style="font-size:.75rem;color:var(--gris);">Monta: ${a.monta} · Peso actual: ${a.pesoAct}kg</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="pc-dias">${pasado?'¡Pasado!':dias+'d'}</div>
+        <div class="pc-label">${pasado?'ya pasó':'para parto'}</div>
+        <div class="pc-badge${urgente?' urgente':''}">📅 ${getParto(a.monta)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// GRÁFICA INDIVIDUAL
+// ═══════════════════════════════════════════
+function verGrafica(id){
+  const a=getDB().find(x=>x.id==id);
+  if(!a||!a.historial||a.historial.length<1){alert('Sin datos suficientes para graficar.');return;}
+  document.getElementById('modal-title').innerText=`Pesajes: #${a.id}${a.nombre?' – '+a.nombre:''}`;
+  if(cIndividual)cIndividual.destroy();
+  cIndividual=new Chart(document.getElementById('chart-individual').getContext('2d'),{
+    type:'line',
+    data:{labels:a.historial.map(h=>h.fecha),datasets:[{label:'Peso (kg)',data:a.historial.map(h=>h.peso),borderColor:'#c8963e',backgroundColor:'rgba(200,150,62,0.12)',fill:true,tension:.35,pointBackgroundColor:'#3b1f0a',pointRadius:5}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:false,title:{display:true,text:'kg'}}}}
+  });
+  document.getElementById('modal-chart').classList.add('open');
+}
+
+// ═══════════════════════════════════════════
+// RENDER LISTA
+// ═══════════════════════════════════════════
+function render(){
+  const db=getDB();
+  const img=localStorage.getItem('finca_img');
+  if(img)document.getElementById('hierro-img').src=img;
+
+  const q=(document.getElementById('buscador').value||'').toLowerCase();
+  const fSexo=document.getElementById('filtro-sexo').value;
+  const fEstado=document.getElementById('filtro-estado').value;
+  const orden=document.getElementById('filtro-orden').value;
+
+  // Stats
+  let pSum=0,pNacSum=0,partos=0,machos=0,hembras=0,activos=0;
+  db.forEach(a=>{
+    pSum+=a.pesoAct; pNacSum+=a.pesoNac;
+    if(a.sexo==='Macho')machos++; else hembras++;
+    if(a.monta)partos++;
+    if((a.estado||'Activo')==='Activo')activos++;
+  });
+  document.getElementById('d-total').innerText=db.length;
+  document.getElementById('d-peso').innerText=db.length?(pSum/db.length).toFixed(1):'—';
+  document.getElementById('d-pnac').innerText=db.length?(pNacSum/db.length).toFixed(1):'—';
+  document.getElementById('d-partos').innerText=partos;
+  document.getElementById('d-machos').innerText=machos;
+  document.getElementById('d-hembras').innerText=hembras;
+  document.getElementById('d-activos').innerText=activos;
+
+  // Filter
+  let filtered=db.filter(a=>{
+    const matchQ=!q||a.id.toString().includes(q)||(a.nombre||'').toLowerCase().includes(q)||a.padre.toLowerCase().includes(q);
+    const matchSexo=!fSexo||a.sexo===fSexo;
+    const matchEst=!fEstado||(a.estado||'Activo')===fEstado;
+    return matchQ&&matchSexo&&matchEst;
+  });
+
+  // Sort
+  filtered.sort((a,b)=>{
+    if(orden==='peso_desc')return b.pesoAct-a.pesoAct;
+    if(orden==='peso_asc')return a.pesoAct-b.pesoAct;
+    if(orden==='ganancia')return (b.pesoAct-b.pesoNac)-(a.pesoAct-a.pesoNac);
+    if(orden==='parto'){
+      const da=a.monta?diasParaParto(a.monta):9999;
+      const db2=b.monta?diasParaParto(b.monta):9999;
+      return da-db2;
+    }
+    return parseInt(a.id)-parseInt(b.id);
+  });
+
+  const lista=document.getElementById('lista');
+  lista.innerHTML='';
+
+  if(!filtered.length){
+    lista.innerHTML=`<div class="empty"><span>🐄</span>${!db.length?'Sin animales. Usa la pestaña Registro.':'Sin resultados.'}</div>`;
+    return;
+  }
+
+  filtered.forEach(a=>{
+    const ganancia=(a.pesoAct-a.pesoNac).toFixed(1);
+    const sexClass=a.sexo==='Hembra'?'hembra':'macho';
+    const estado=a.estado||'Activo';
+    const estadoBadge=`<span class="estado-badge estado-${estado.toLowerCase()}">${estado}</span>`;
+    const edad=calcEdad(a.nac);
+
+    let partoHTML='';
+    if(a.monta){
+      const dias=diasParaParto(a.monta);
+      const alert=dias>=0&&dias<=14?'⚠️ ':'';
+      partoHTML=`<div class="parto-alert">${alert}📅 Parto: ${getParto(a.monta)} (${dias>=0?dias+'d':'pasado'})</div>`;
+    }
+
+    const hist=a.historial||[];
+    const histHTML=hist.length?hist.map((h,i)=>{
+      const prev=i>0?hist[i-1].peso:null;
+      const delta=prev!==null?(h.peso-prev).toFixed(1):null;
+      const dCls=delta?parseFloat(delta)>=0?'pos':'neg':'';
+      const dTxt=delta!==null?`<span class="hdelta ${dCls}">${parseFloat(delta)>=0?'+':''}${delta}kg</span>`:'';
+      return `<div class="hist-entry"><span class="hfecha">${h.fecha}</span><span class="hpeso">${h.peso}kg</span>${dTxt}</div>`;
+    }).join(''):'<p style="font-size:.73rem;color:var(--gris);text-align:center;padding:6px;">Sin historial</p>';
+
+    const fotoHTML=a.foto?`<div class="ac-foto"><img src="${a.foto}" alt="Foto"></div>`:`<div class="ac-foto">${a.sexo==='Hembra'?'🐄':'🐂'}</div>`;
+
+    lista.innerHTML+=`
+    <div class="animal-card ${sexClass} ${estado.toLowerCase()}" id="card-${a.id}">
+      <div class="ac-top">
+        <div class="ac-left">
+          ${fotoHTML}
+          <div class="ac-info">
+            <div class="ac-id">#${a.id}${estadoBadge}</div>
+            ${a.nombre?`<div class="ac-name">🏷️ ${a.nombre}</div>`:''}
+            <div class="tags-row">
+              <span class="tag ${sexClass==='hembra'?'r':'b'}">${a.sexo}</span>
+              ${edad?`<span class="tag">${edad}</span>`:''}
+              <span class="tag">Nacer: ${a.pesoNac}kg</span>
+              <span class="tag g">Actual: ${a.pesoAct}kg</span>
+              <span class="tag ${parseFloat(ganancia)>=0?'g':'r'}">+${ganancia}kg</span>
+              ${a.padre!=='S/D'?`<span class="tag b">♂ ${a.padre}</span>`:''}
+            </div>
+            <div class="ac-fecha">📍 Último pesaje: ${a.ultimaFechaPeso||'Hoy'}</div>
+            ${partoHTML}
+          </div>
+        </div>
+        <div class="ac-actions">
+          <button class="btn-a btn-ws" onclick='enviarWS(${JSON.stringify(a)})'>📲 WS</button>
+          <button class="btn-a btn-edit" onclick="cargarEdicion('${a.id}')">✏️ Editar</button>
+          <button class="btn-del-a" onclick="eliminar('${a.id}')">Eliminar</button>
+        </div>
+      </div>
+      <div class="ac-bottom-actions">
+        <button class="btn-b" style="background:var(--dorado);" onclick="toggleSection('hist-${a.id}')">📋 Pesajes</button>
+        <button class="btn-b" style="background:var(--tierra2);" onclick="verGrafica('${a.id}')">📈 Gráfica</button>
+        <button class="btn-b" style="background:#f59e0b;" onclick="toggleSection('vac-${a.id}');setTimeout(()=>renderVacList('${a.id}'),50)">💉 Vacunas</button>
+      </div>
+      <!-- HISTORIAL -->
+      <div class="expand-section hist-bg" id="hist-${a.id}">
+        <div class="exp-title">📋 Historial de Pesajes</div>
+        <div class="hist-entries">${histHTML}</div>
+      </div>
+
+      <!-- VACUNAS -->
+      <div class="expand-section vac-bg" id="vac-${a.id}">
+        <div class="exp-title">💉 Vacunaciones y Tratamientos</div>
+        <div class="vac-form">
+          <input type="text" id="vt-${a.id}" placeholder="Vacuna / Tratamiento">
+          <input type="text" id="vd-${a.id}" placeholder="Dosis">
+          <input type="date" id="vf-${a.id}">
+          <button class="btn-add-vac" onclick="addVacuna('${a.id}')">+ Agregar</button>
+        </div>
+        <div class="vac-list" id="vl-${a.id}"></div>
+      </div>
+    </div>`;
+  });
+}
+
+// ═══════════════════════════════════════════
+// ELIMINAR
+// ═══════════════════════════════════════════
+function eliminar(id){
+  if(!confirm(`¿Eliminar animal #${id}?`))return;
+  let db=getDB().filter(a=>a.id!=id);
+  saveDB(db);
+  const vdb=getVDB();delete vdb[id];saveVDB(vdb);
+  render();
+}
+
+// ═══════════════════════════════════════════
+// CHARTS GLOBALES
+// ═══════════════════════════════════════════
+function renderCharts(){
+  const db=getDB();
+  if(!db.length)return;
+  const labels=db.map(a=>`#${a.id}${a.nombre?' '+a.nombre:''}`);
+  const pesos=db.map(a=>a.pesoAct);
+  const ganancias=db.map(a=>parseFloat((a.pesoAct-a.pesoNac).toFixed(1)));
+  const colores=db.map(a=>a.sexo==='Hembra'?'rgba(194,24,91,.7)':'rgba(27,108,168,.7)');
+  const machos=db.filter(a=>a.sexo==='Macho').length;
+  const hembras=db.filter(a=>a.sexo==='Hembra').length;
+
+  if(cPesos)cPesos.destroy();
+  cPesos=new Chart(document.getElementById('chart-pesos').getContext('2d'),{type:'bar',data:{labels,datasets:[{label:'Peso actual (kg)',data:pesos,backgroundColor:colores,borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:false}}}});
+
+  if(cSexo)cSexo.destroy();
+  cSexo=new Chart(document.getElementById('chart-sexo').getContext('2d'),{type:'doughnut',data:{labels:['Machos','Hembras'],datasets:[{data:[machos,hembras],backgroundColor:['rgba(27,108,168,.75)','rgba(194,24,91,.75)'],borderWidth:2}]},options:{responsive:true,cutout:'60%'}});
+
+  if(cGanancia)cGanancia.destroy();
+  cGanancia=new Chart(document.getElementById('chart-ganancia').getContext('2d'),{type:'bar',data:{labels,datasets:[{label:'Ganancia (kg)',data:ganancias,backgroundColor:ganancias.map(g=>g>=0?'rgba(45,134,83,.7)':'rgba(198,40,40,.7)'),borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+}
+
+// ═══════════════════════════════════════════
+// EXPORTAR PDF
+// ═══════════════════════════════════════════
+function exportarPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  const db=getDB();
+  const vdb=getVDB();
+
+  // Header
+  doc.setFillColor(59,31,10);
+  doc.rect(0,0,210,28,'F');
+  doc.setTextColor(232,185,90);
+  doc.setFontSize(16);
+  doc.setFont('helvetica','bold');
+  doc.text('GANADERÍA EL INDIO',105,12,{align:'center'});
+  doc.setFontSize(8);
+  doc.setTextColor(200,160,90);
+  doc.text('REPORTE GENERAL DEL HATO · '+new Date().toLocaleDateString('es-ES'),105,20,{align:'center'});
+
+  // Summary
+  const prom=(db.reduce((s,a)=>s+a.pesoAct,0)/db.length).toFixed(1);
+  doc.setTextColor(59,31,10);
+  doc.setFontSize(9);
+  doc.setFont('helvetica','normal');
+  doc.text(`Total animales: ${db.length}   Peso promedio: ${prom}kg   Machos: ${db.filter(a=>a.sexo==='Macho').length}   Hembras: ${db.filter(a=>a.sexo==='Hembra').length}`,14,36);
+
+  // Table
+  doc.autoTable({
+    startY:42,
+    head:[['#','Nombre','Sexo','Estado','Edad','Peso Nacer','Peso Actual','Ganancia','Padre','Parto Estimado']],
+    body:db.map(a=>[
+      a.id,
+      a.nombre||'—',
+      a.sexo,
+      a.estado||'Activo',
+      calcEdad(a.nac)||'—',
+      a.pesoNac+'kg',
+      a.pesoAct+'kg',
+      '+'+(a.pesoAct-a.pesoNac).toFixed(1)+'kg',
+      a.padre,
+      a.monta?getParto(a.monta):'—'
+    ]),
+    headStyles:{fillColor:[59,31,10],textColor:[232,185,90],fontSize:7,fontStyle:'bold'},
+    bodyStyles:{fontSize:7,textColor:[60,30,10]},
+    alternateRowStyles:{fillColor:[253,246,236]},
+    margin:{left:14,right:14}
+  });
+
+  // Vacunas section
+  let hasVac=false;
+  db.forEach(a=>{if((vdb[a.id]||[]).length)hasVac=true;});
+  if(hasVac){
+    doc.addPage();
+    doc.setFillColor(59,31,10);
+    doc.rect(0,0,210,20,'F');
+    doc.setTextColor(232,185,90);
+    doc.setFontSize(13);
+    doc.setFont('helvetica','bold');
+    doc.text('HISTORIAL DE VACUNACIONES',105,13,{align:'center'});
+    let yy=28;
+    db.forEach(a=>{
+      const list=vdb[a.id]||[];
+      if(!list.length)return;
+      doc.autoTable({
+        startY:yy,
+        head:[[`#${a.id}${a.nombre?' – '+a.nombre:''} (${a.sexo})`,'Dosis','Fecha']],
+        body:list.map(v=>[v.tipo,v.dosis||'—',v.fecha]),
+        headStyles:{fillColor:[107,58,31],textColor:[255,255,255],fontSize:7},
+        bodyStyles:{fontSize:7},
+        margin:{left:14,right:14}
+      });
+      yy=doc.lastAutoTable.finalY+6;
+    });
+  }
+
+  doc.save('ganaderia_el_indio_'+new Date().toISOString().split('T')[0]+'.pdf');
+}
+
+// ═══════════════════════════════════════════
+// EXPORTAR EXCEL
+// ═══════════════════════════════════════════
+function exportarExcel(){
+  const db=getDB();
+  const vdb=getVDB();
+  const wb=XLSX.utils.book_new();
+
+  // Sheet 1: Animales
+  const rowsA=[['#','Nombre','Sexo','Estado','Fecha Nac.','Edad','Peso Nacer (kg)','Peso Actual (kg)','Ganancia (kg)','Padre','Fecha Monta','Parto Estimado','Último Pesaje']];
+  db.forEach(a=>rowsA.push([a.id,a.nombre||'',a.sexo,a.estado||'Activo',a.nac,calcEdad(a.nac),a.pesoNac,a.pesoAct,(a.pesoAct-a.pesoNac).toFixed(1),a.padre,a.monta||'',a.monta?getParto(a.monta):'',a.ultimaFechaPeso||'']));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rowsA),'Animales');
+
+  // Sheet 2: Historial pesajes
+  const rowsH=[['#','Nombre','Fecha Pesaje','Peso (kg)']];
+  db.forEach(a=>(a.historial||[]).forEach(h=>rowsH.push([a.id,a.nombre||'',h.fecha,h.peso])));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rowsH),'Historial Pesajes');
+
+  // Sheet 3: Vacunas
+  const rowsV=[['#','Nombre','Vacuna/Tratamiento','Dosis','Fecha']];
+  db.forEach(a=>(vdb[a.id]||[]).forEach(v=>rowsV.push([a.id,a.nombre||'',v.tipo,v.dosis||'',v.fecha])));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rowsV),'Vacunaciones');
+
+  XLSX.writeFile(wb,'ganaderia_el_indio_'+new Date().toISOString().split('T')[0]+'.xlsx');
+}
+
+// ═══════════════════════════════════════════
+// BACKUP / RESTORE
+// ═══════════════════════════════════════════
+function exportarBackup(){
+  const data={animales:getDB(),vacunas:getVDB(),exportado:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='backup_ganaderia_'+new Date().toISOString().split('T')[0]+'.json';
+  a.click();
+}
+
+function restaurarBackup(input){
+  if(!input.files||!input.files[0])return;
+  if(!confirm('¿Restaurar backup? Los datos actuales serán reemplazados.'))return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(data.animales){saveDB(data.animales);}
+      if(data.vacunas){saveVDB(data.vacunas);}
+      alert('✅ Backup restaurado correctamente.');
+      render();
+    }catch(err){alert('❌ Archivo inválido. Verifique que sea un backup de esta aplicación.');}
+  };
+  r.readAsText(input.files[0]);
+  input.value='';
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+window.onload=function(){
+  const img=localStorage.getItem('finca_img');
+  if(img)document.getElementById('hierro-img').src=img;
+  render();
+};
+</script>
+
+<script>
+// Registro del Service Worker (PWA offline)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('[PWA] Service Worker registrado:', reg.scope))
+      .catch(err => console.warn('[PWA] Error SW:', err));
+  });
+}
+</script>
+</body>
+</html>

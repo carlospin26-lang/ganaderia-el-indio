@@ -1,0 +1,40 @@
+{
+  "name": "Ganadería El Indio",
+  "short_name": "El Indio",
+  "description": "Sistema de Control Ganadero - Finca El Indio",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#3b1f0a",
+  "theme_color": "#3b1f0a",
+  "orientation": "portrait-primary",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "utilities"],
+  "shortcuts": [
+    {
+      "name": "Registrar Animal",
+      "short_name": "Registro",
+      "description": "Ir directamente al formulario de registro",
+      "url": "./index.html#registro"
+    },
+    {
+      "name": "Ver Partos",
+      "short_name": "Partos",
+      "description": "Ver próximos partos",
+      "url": "./index.html#partos"
+    }
+  ]
+}
